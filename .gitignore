@@ -1,0 +1,26 @@
+# Secrets & local ephemeral Testnet credentials (NEVER commit!)
+.env
+.env.*
+!.env.example
+*.secret
+*.key
+*_secrets.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Rust / Soroban build artifacts
+contracts/spend_policy/target/
+*.wasm.tmp
+
+# Local runtime state / OS
+.DS_Store
+*.log
+audit_store.json

@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "orbitguard"
+version = "0.2.0"
+description = "Policy-Bounded Stellar Agent Spend Vault, x402/MPP Guardrails Proxy & Live Soroban Telemetry Indexer"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+testnet = ["stellar-sdk>=17.0.0"]
+dev = ["pytest>=8.0.0", "stellar-sdk>=17.0.0"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
