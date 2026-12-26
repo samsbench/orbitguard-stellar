@@ -34,6 +34,7 @@ from stellar_sdk import (
 )
 from stellar_sdk.soroban_rpc import GetTransactionStatus, SendTransactionStatus
 
+from orbitguard.policy import normalize_soroban_nonce
 from orbitguard.stellar_rpc import (
     SOROBAN_TESTNET_RPC,
     USER_AGENT,
@@ -293,6 +294,7 @@ class StellarSorobanGuard:
         protocol: str = "x402",
     ) -> dict[str, Any]:
         """Submit a real agent-signed `execute_payment` transaction on Stellar Testnet."""
+        symbol_nonce = normalize_soroban_nonce(nonce)
         source = self.server.load_account(agent_kp.public_key)
         tb = TransactionBuilder(
             source_account=source,
@@ -304,7 +306,7 @@ class StellarSorobanGuard:
             parameters=[
                 scval.to_address(merchant_public_key),
                 scval.to_int128(amount_stroops),
-                scval.to_symbol(nonce[:32]),
+                scval.to_symbol(symbol_nonce),
                 scval.to_symbol(protocol.lower()[:16]),
             ],
         )
@@ -316,7 +318,7 @@ class StellarSorobanGuard:
             "merchant": merchant_public_key,
             "amount_stroops": amount_stroops,
             "amount_xlm": stroops_to_xlm(amount_stroops),
-            "nonce": nonce[:32],
+            "nonce": symbol_nonce,
             "tx_hash": tx_hash,
             "ledger": ledger,
             "daily_remaining_stroops": remaining,
@@ -338,6 +340,7 @@ class StellarSorobanGuard:
         Simulate `execute_payment` directly against the live Stellar Testnet Soroban contract
         to verify on-chain enforcement (proves even direct contract calls bypassing the proxy fail).
         """
+        symbol_nonce = normalize_soroban_nonce(nonce)
         source = self.server.load_account(agent_public_key)
         tx = (
             TransactionBuilder(
@@ -351,7 +354,7 @@ class StellarSorobanGuard:
                 parameters=[
                     scval.to_address(merchant_public_key),
                     scval.to_int128(amount_stroops),
-                    scval.to_symbol(nonce[:32]),
+                    scval.to_symbol(symbol_nonce),
                     scval.to_symbol(protocol.lower()[:16]),
                 ],
             )

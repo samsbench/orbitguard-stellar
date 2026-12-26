@@ -49,6 +49,8 @@ from orbitguard.stellar_rpc import (
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_PROOF_PATH = ROOT_DIR / "testnet_proof.json"
+MAX_REQUEST_BODY_BYTES = 65_536
+TX_HASH_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 
 DASHBOARD_HTML = """<!doctype html>
 <html lang="en">
@@ -175,6 +177,15 @@ DASHBOARD_HTML = """<!doctype html>
 let lastNonce = null;
 let isPaused = false;
 
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 async function refresh() {
   const stats = await (await fetch('/api/stats')).json();
   isPaused = Boolean(stats.policy.paused);
@@ -200,12 +211,12 @@ async function refresh() {
   } else {
     tbody.innerHTML = stats.recent_decisions.map(d => `
       <tr>
-        <td><span class="pill ${d.approved ? 'ok' : 'bad'}">${d.decision}</span></td>
-        <td><span class="pill proto">${d.request.protocol}</span></td>
-        <td>${d.request.merchant_domain}</td>
-        <td>$${Number(d.request.amount_usd).toFixed(2)} ${d.request.asset}</td>
-        <td>${(d.reasons || []).join('; ') || 'OK'}</td>
-        <td><code>${d.receipt_hash.slice(0, 14)}...</code></td>
+        <td><span class="pill ${d.approved ? 'ok' : 'bad'}">${escapeHtml(d.decision)}</span></td>
+        <td><span class="pill proto">${escapeHtml(d.request.protocol)}</span></td>
+        <td>${escapeHtml(d.request.merchant_domain)}</td>
+        <td>$${Number(d.request.amount_usd).toFixed(2)} ${escapeHtml(d.request.asset)}</td>
+        <td>${escapeHtml((d.reasons || []).join('; ') || 'OK')}</td>
+        <td><code>${escapeHtml(String(d.receipt_hash || '').slice(0, 14))}...</code></td>
       </tr>
     `).join('');
   }
@@ -226,7 +237,7 @@ async function loadContract() {
   if (data.contract_id) {
     const shortId = data.contract_id.slice(0, 10) + '...' + data.contract_id.slice(-6);
     document.getElementById('contract-link').innerHTML =
-      `<a href="${data.stellar_expert_contract_url}" target="_blank" rel="noopener">${shortId}</a>`;
+      `<a href="${escapeHtml(data.stellar_expert_contract_url)}" target="_blank" rel="noopener">${escapeHtml(shortId)}</a>`;
     if (data.onchain_status && data.onchain_status.vault_balance !== undefined) {
       document.getElementById('vault-bal').textContent = (Number(data.onchain_status.vault_balance) / 1e7).toFixed(2) + ' XLM';
     } else {
@@ -239,10 +250,10 @@ async function loadContract() {
     } else {
       tbody.innerHTML = evs.map(ev => `
         <tr>
-          <td>${ev.ledger}</td>
-          <td><span class="pill proto">${ev.event_name}</span></td>
-          <td><code>${JSON.stringify(ev.value).slice(0, 120)}</code></td>
-          <td>${ev.tx_hash ? `<a href="${ev.stellar_expert_url}" target="_blank" rel="noopener">${ev.tx_hash.slice(0, 12)}...</a>` : '—'}</td>
+          <td>${escapeHtml(ev.ledger)}</td>
+          <td><span class="pill proto">${escapeHtml(ev.event_name)}</span></td>
+          <td><code>${escapeHtml(JSON.stringify(ev.value).slice(0, 120))}</code></td>
+          <td>${ev.tx_hash ? `<a href="${escapeHtml(ev.stellar_expert_url)}" target="_blank" rel="noopener">${escapeHtml(ev.tx_hash.slice(0, 12))}...</a>` : '—'}</td>
         </tr>
       `).join('');
     }
@@ -338,9 +349,15 @@ def make_handler(
             self.wfile.write(raw)
 
         def _read_json_body(self) -> dict[str, Any]:
-            length = int(self.headers.get("Content-Length", "0"))
+            raw_len = self.headers.get("Content-Length", "0")
+            length = int(raw_len)
+            if length < 0 or length > MAX_REQUEST_BODY_BYTES:
+                raise ValueError(f"Request body exceeds {MAX_REQUEST_BODY_BYTES} byte limit")
             raw = self.rfile.read(length) if length > 0 else b"{}"
-            return json.loads(raw.decode("utf-8"))
+            parsed = json.loads(raw.decode("utf-8"))
+            if not isinstance(parsed, dict):
+                raise ValueError("JSON request body must be an object")
+            return parsed
 
         def do_GET(self) -> None:  # noqa: N802
             path = self.path.split("?", 1)[0]
@@ -387,10 +404,12 @@ def make_handler(
                 start_ledger = max(1, int(deploy_ledger) - 5) if deploy_ledger else None
                 try:
                     ev_data = get_contract_events(contract_id, start_ledger=start_ledger, limit=25)
+                    ev_data["source"] = "live_rpc"
                 except Exception as exc:
                     ev_data = {
                         "contract_id": contract_id,
                         "events": proof.get("indexed_contract_events", []),
+                        "source": "proof_fallback",
                         "rpc_warning": str(exc),
                         "stellar_expert_contract_url": stellar_expert_contract_url(contract_id),
                         "stellar_lab_contract_url": stellar_lab_contract_url(contract_id),
@@ -401,6 +420,12 @@ def make_handler(
             if path == "/merchant/x402/inference":
                 tx_hash = (self.headers.get("X-Payment-Tx") or "").strip()
                 if tx_hash:
+                    if not TX_HASH_RE.match(tx_hash):
+                        self._send_json(
+                            400,
+                            {"error": "invalid_tx_hash", "detail": "X-Payment-Tx must be a 64-char hex Stellar tx hash"},
+                        )
+                        return
                     try:
                         tx_info = get_transaction_status(tx_hash)
                     except Exception as exc:
@@ -439,8 +464,17 @@ def make_handler(
                 return
             if path == "/merchant/mpp/data":
                 auth = (self.headers.get("Authorization") or "").strip()
-                m = re.search(r'tx="([0-9a-fA-F]{64})"', auth)
-                if m:
+                if auth:
+                    m = re.match(r'^Payment\s+.*tx="([^"]+)"', auth, flags=re.IGNORECASE)
+                    if not m or not TX_HASH_RE.match(m.group(1)):
+                        self._send_json(
+                            400,
+                            {
+                                "error": "invalid_authorization_header",
+                                "detail": 'Expected Authorization: Payment tx="<64-char hex tx hash>"',
+                            },
+                        )
+                        return
                     tx_hash = m.group(1)
                     try:
                         tx_info = get_transaction_status(tx_hash)
@@ -458,6 +492,8 @@ def make_handler(
                             },
                         )
                         return
+                    self._send_json(402, {"error": "payment_tx_not_confirmed", "tx_info": tx_info})
+                    return
                 challenge = (
                     f'Payment realm="mpp.stellar-demo.local", intent="charge", asset="XLM", '
                     f'amount="1.50", destination="{default_merchant_addr}", nonce="mpp_{int(time.time())}"'
@@ -476,7 +512,10 @@ def make_handler(
             if path == "/api/policy/freeze":
                 try:
                     body = self._read_json_body()
-                    paused = bool(body.get("paused", True))
+                    raw_paused = body.get("paused", True)
+                    if not isinstance(raw_paused, bool):
+                        raise ValueError("'paused' must be a JSON boolean (true or false)")
+                    paused = raw_paused
                 except Exception as exc:
                     self._send_json(400, {"error": f"invalid_payload: {exc}"})
                     return
@@ -506,12 +545,15 @@ def make_handler(
             if path == "/api/evaluate":
                 try:
                     body = self._read_json_body()
+                    raw_amt = body.get("amount_usd", 0.0)
+                    if isinstance(raw_amt, bool):
+                        raise ValueError("'amount_usd' must be numeric, not boolean")
                     req = PaymentRequest(
                         protocol=str(body.get("protocol", "x402")),
                         merchant_domain=str(body.get("merchant_domain", "")),
                         destination=str(body.get("destination", "")),
                         asset=str(body.get("asset", "USDC")),
-                        amount_usd=float(body.get("amount_usd", 0.0)),
+                        amount_usd=float(raw_amt),
                         nonce=str(body.get("nonce", "")),
                         endpoint=str(body.get("endpoint", "/")),
                         intent=str(body.get("intent", "charge")),

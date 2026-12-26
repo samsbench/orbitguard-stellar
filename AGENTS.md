@@ -2,13 +2,15 @@
 
 This file provides exact, deterministic commands for human judges or automated coding agents to clone, verify, and inspect **OrbitGuard** in under 2 minutes.
 
-## 1. Two-Command Verification (No API Keys, No Secrets Required)
+## 1. One-Command Verification (No API Keys, No Secrets Required)
 
 ```bash
-# Command 1: Run all 10 automated tests (unit + concurrency + HTTP 402 + live Stellar Testnet RPC/Horizon/Contract checks)
-python3 -m unittest discover -s tests -v
+# Single command: verifies live Protocol 30 Testnet (all 8 txs + getEvents), runs all Python & Rust tests,
+# and walks through live HTTP 402 challenge -> parse -> approve/block/freeze -> real Testnet tx unlock:
+./demo_judge.sh
 
-# Command 2: Start the local Spend Policy Proxy, HTTP 402 Demo Merchants & Live Telemetry Dashboard
+# Or run tests & start the interactive dashboard separately:
+python3 -m unittest discover -s tests -v
 python3 -m orbitguard.server --host 127.0.0.1 --port 8787
 ```
 
