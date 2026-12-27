@@ -29,7 +29,7 @@ def stellar_expert_contract_url(contract_id: str) -> str:
 
 
 def stellar_lab_tx_url(tx_hash: str) -> str:
-    return f"https://lab.stellar.org/r/testnet/transaction/{tx_hash}"
+    return f"https://lab.stellar.org/transaction/dashboard?network=testnet&tx={tx_hash}"
 
 
 def stellar_lab_contract_url(contract_id: str) -> str:
