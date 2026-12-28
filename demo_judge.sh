@@ -40,7 +40,7 @@ echo "  Python: $PYTHON_BIN ($("$PYTHON_BIN" --version 2>&1))"
 echo "================================================================================"
 
 echo ""
-echo "[STEP 1/4] Verifying Live Stellar Testnet Protocol 30 ('Bell'), All 8 Contract Txs & getEvents"
+echo "[STEP 1/4] Verifying Live Stellar Testnet Protocol 30 ('Bell'), All 12 Contract Txs & getEvents"
 "$PYTHON_BIN" - <<'PY'
 import json
 from pathlib import Path
@@ -64,6 +64,19 @@ for label, info in txs.items():
     assert res["found"] and res["successful"], f"Failed tx verification for {label}: {res}"
     assert res["ledger"] == info["ledger"], f"Ledger mismatch for {label}: {res}"
     print(f"    [OK] {label:22s} ledger={res['ledger']} tx={info['tx_hash'][:16]}...")
+
+refresh_path = Path("testnet_live_refresh.json")
+if refresh_path.exists():
+    refresh = json.loads(refresh_path.read_text(encoding="utf-8"))
+    assert refresh["contract_id"] == cid, "refresh proof targets a different contract"
+    print(f"  Fresh activity on the SAME contract ({refresh['generated_at_utc'][:19]}Z, scripts/refresh_testnet_events.py):")
+    for label, info in refresh["transactions"].items():
+        res = get_transaction_status(info["tx_hash"], timeout=15)
+        assert res["found"] and res["successful"], f"Failed tx verification for {label}: {res}"
+        print(f"    [OK] {label:22s} ledger={res['ledger']} tx={info['tx_hash'][:16]}...")
+    fp = refresh["onchain_bypass_while_frozen"]
+    assert fp["would_succeed"] is False and fp.get("contract_error_code") == 3, fp
+    print(f"    [OK] direct contract call while frozen rejected on-chain: {fp['raw_error']} ({fp['contract_error_name']})")
 
 deploy_ledger = txs["deploy_contract"]["ledger"]
 ev = get_contract_events(cid, start_ledger=max(1, deploy_ledger - 5), limit=25, timeout=15)

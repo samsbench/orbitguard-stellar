@@ -223,6 +223,7 @@ def get_contract_events(
     limit: int = 25,
     rpc_url: str = SOROBAN_TESTNET_RPC,
     timeout: int = 12,
+    max_pages: int = 16,
 ) -> dict[str, Any]:
     """
     Index live Soroban contract events (`PaymentExecuted`, `FreezeUpdated`) from Stellar Testnet
@@ -240,18 +241,32 @@ def get_contract_events(
     else:
         effective_start = start_ledger
 
+    # Soroban RPC scans a bounded ledger range per getEvents call (~10k ledgers on the public
+    # Testnet RPC) and hands back a cursor. Follow the cursor so events emitted days after the
+    # start ledger are still found, and keep the most recent `limit` events.
+    filters = [{"type": "contract", "contractIds": [contract_id]}]
     params: dict[str, Any] = {
         "startLedger": effective_start,
-        "filters": [
-            {
-                "type": "contract",
-                "contractIds": [contract_id],
-            }
-        ],
+        "filters": filters,
         "pagination": {"limit": limit},
     }
-    res = _rpc_call("getEvents", params=params, rpc_url=rpc_url, timeout=timeout)
-    raw_events = res.get("events") or []
+    raw_events: list[dict[str, Any]] = []
+    res: dict[str, Any] = {}
+    for _ in range(max_pages):
+        res = _rpc_call("getEvents", params=params, rpc_url=rpc_url, timeout=timeout)
+        raw_events.extend(res.get("events") or [])
+        cursor = res.get("cursor")
+        page_latest = int(res.get("latestLedger") or latest)
+        if not cursor:
+            break
+        try:
+            cursor_ledger = int(str(cursor).split("-")[0]) >> 32
+        except ValueError:
+            break
+        if cursor_ledger >= page_latest:
+            break
+        params = {"filters": filters, "pagination": {"cursor": cursor, "limit": limit}}
+    raw_events = raw_events[-limit:]
     decoded_events: list[dict[str, Any]] = []
     for ev in raw_events:
         topics = [_decode_scval_xdr(t) for t in (ev.get("topic") or [])]

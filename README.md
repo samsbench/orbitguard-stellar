@@ -8,12 +8,66 @@
 
 ---
 
-## 1-Command Judge Showcase (Zero Dependencies Required)
+## Watch: 2-Minute Demo
+
+**Video:** _YouTube link goes here_ — the live dashboard, an x402 + MPP payment, attacks blocked, an emergency freeze, and the real Testnet transactions on Stellar Expert.
+
+---
+
+## Judge Path (60 seconds, one command)
 
 ```bash
-./demo_judge.sh           # Runs live Testnet 8-tx & getEvents check + full Python & Rust tests + live HTTP 402 & attack demo
-./demo_judge.sh --serve   # Same, then starts the interactive telemetry dashboard on http://127.0.0.1:8787
+git clone https://github.com/samsbench/orbitguard-stellar.git && cd orbitguard-stellar
+./demo_judge.sh            # add --serve to open the live dashboard on http://127.0.0.1:8787 afterwards
 ```
+
+It needs nothing but Python 3.11+ (it uses pytest, stellar-sdk and cargo if they happen to be installed). Here is what you will see, in order:
+
+| Step | What it proves | What prints |
+|---|---|---|
+| 1. Live Testnet check | The contract is really deployed and used on Stellar Testnet (Protocol 30) | `[OK]` for each of the 12 contract transactions, checked live on Horizon, plus `direct contract call while frozen rejected on-chain: Error(Contract, #3)` and the live `getEvents` feed |
+| 2. Python tests | Policy engine, x402/MPP parsing, concurrency, replay and freeze edge cases | `17 passed` |
+| 3. Rust tests | Soroban contract: owner/agent auth split, caps, 24h window, freeze, events | `test result: ok. 10 passed` |
+| 4. HTTP 402 walkthrough | A real paid-API flow: 402 challenge → parse → approve → attacks blocked → freeze → unlock using real Testnet tx hashes | `[1]` to `[7]`, then `ALL JUDGE VERIFICATION CHECKS PASSED` |
+
+Prefer clicking? Open the [contract on Stellar Expert](https://stellar.expert/explorer/testnet/contract/CCJYH6JZRR3EXL2PSRPSPG2DCUVMRRFSTFK43YYQ6L252J2AVP552HA5): its history shows the agent payments and owner freezes listed below.
+
+---
+
+## Why This Matters
+
+AI agents are starting to pay for things themselves: API calls over **x402**, data and compute over **MPP**, in USDC or XLM on Stellar. Today that usually means handing the agent a hot key and a funded wallet. One prompt injection, one bad tool, or one leaked key, and the whole wallet is gone. Nobody would hand a new employee the company bank login; agents get the equivalent every day.
+
+OrbitGuard gives the agent a **company card instead of the bank account**:
+
+- **The owner keeps the money.** Funds sit in a Soroban vault. The agent key can only call `execute_payment`; it cannot withdraw, change limits, add merchants or unfreeze.
+- **The chain enforces the limits, not the agent's code.** Per-transaction cap, 24h budget, merchant allowlist and replay nonces are checked inside the contract. Even if the agent skips our proxy and calls the contract directly, the payment fails (`Error(Contract, #5/#7/#8)`, shown live in step 1).
+- **One button stops everything.** `set_paused(true)` from the owner freezes all agent spending in the next ledger (~5 s) without moving funds or rotating keys.
+- **Every payment is visible and labelled.** Contract events carry the protocol (`x402` / `mpp`) and merchant, so a finance team or a dashboard can see what agents spent, where and through which protocol. Generic explorers cannot split these flows.
+
+Who needs this: anyone letting agents spend with the Stellar CLI, x402 facilitators or `@stellar/mpp` — agent platforms, API marketplaces, and wallets that want to offer "agent sub-accounts" with hard limits.
+
+## Innovation
+
+1. **Two layers that agree.** The off-chain proxy rejects a bad payment before it is signed (fast, with a SHA-256 audit receipt); the on-chain contract rejects the same payment if the proxy is bypassed. Each proxy reason maps to a contract error (`PER_TX_CAP_EXCEEDED` ↔ `PerTxLimitExceeded #5`, `MERCHANT_NOT_ALLOWLISTED` ↔ `#7`, `REPLAY_NONCE_DETECTED` ↔ `#8`, `POLICY_PAUSED` ↔ `#3`), and `testnet_proof.json` records both results side by side for each attack.
+2. **One guard for both agent payment protocols.** The same policy reads x402 `PAYMENT-REQUIRED` headers and MPP `WWW-Authenticate: Payment` challenges, so a team does not need two sets of rules.
+3. **Protocol-tagged Soroban events.** `PaymentExecuted(protocol, merchant)` and `FreezeUpdated(owner)` make agent spending indexable through plain `getEvents`; the bundled indexer follows the RPC cursor across the whole retention window.
+4. **Freeze that keeps nonces.** A payment rejected while frozen does not burn its nonce, so the same request goes through after unfreeze. Agents do not have to re-quote, and nothing can be paid twice.
+5. **Built on Protocol 30.** `soroban-sdk 30.1.0`, `wasm32v1-none`, deployed and exercised on the current Testnet.
+
+---
+
+## Fresh On-Chain Activity (2026-12-28, same contract)
+
+Produced with `scripts/refresh_testnet_events.py` against the contract deployed on 12-26 (public data in [`testnet_live_refresh.json`](testnet_live_refresh.json)). The public RPC keeps events for about 7 days, so this keeps the live event feed full while judging runs.
+
+| Action | Ledger | Transaction |
+|---|---|---|
+| Agent `x402` payment, 0.5 XLM | `6486266` | [`f32b98ed5dcc...7b7e0d8b`](https://stellar.expert/explorer/testnet/tx/f32b98ed5dccfeac63b623a750862790e89d3faeab4bdb81460d04557b7e0d8b) |
+| Agent `MPP` payment, 0.5 XLM | `6486267` | [`ab32703e7296...4f483b30`](https://stellar.expert/explorer/testnet/tx/ab32703e7296a3b339d54e3f7a3ae6bb59cb34fea23e13902996113d4f483b30) |
+| Owner freeze `set_paused(true)` | `6486268` | [`23c673f53ef5...1d429452`](https://stellar.expert/explorer/testnet/tx/23c673f53ef51f363b66e6355e6f85a7c529b74e825530a0fe7461421d429452) |
+| Agent pays directly while frozen | — | rejected on-chain: `HostError: Error(Contract, #3)` (`PolicyPaused`) |
+| Owner unfreeze `set_paused(false)` | `6486269` | [`cef3995f1129...9622a35`](https://stellar.expert/explorer/testnet/tx/cef3995f1129b54c1c537a4a87c557e8a03d271716152b20838a65bcd9622a35) |
 
 ---
 
@@ -21,7 +75,7 @@
 
 | Rubric Criterion | Weight | What OrbitGuard Ships | How to Verify in < 60 Seconds |
 |---|---|---|---|
-| **Working Product** *(Tie-breaker)* | **30%** | Live deployed Soroban Protocol 30 contract (`CCJYH6...52HA5`), 8 confirmed Testnet txs, 4 indexed `getEvents` records, paid HTTP 402 `x402` + `MPP` demo merchants unlocking on real Testnet tx hashes, zero-dep dashboard. | Run `./demo_judge.sh` or inspect [`testnet_proof.json`](testnet_proof.json) & [Stellar Expert](https://stellar.expert/explorer/testnet/contract/CCJYH6JZRR3EXL2PSRPSPG2DCUVMRRFSTFK43YYQ6L252J2AVP552HA5). |
+| **Working Product** *(Tie-breaker)* | **30%** | Live deployed Soroban Protocol 30 contract (`CCJYH6...52HA5`), 12 confirmed Testnet txs (8 on 12-26, 4 fresh on 12-28), 8 indexed `getEvents` records, paid HTTP 402 `x402` + `MPP` demo merchants unlocking on real Testnet tx hashes, zero-dep dashboard. | Run `./demo_judge.sh` or inspect [`testnet_proof.json`](testnet_proof.json) & [Stellar Expert](https://stellar.expert/explorer/testnet/contract/CCJYH6JZRR3EXL2PSRPSPG2DCUVMRRFSTFK43YYQ6L252J2AVP552HA5). |
 | **Innovation** | **25%** | Solves **two** SDF-identified 2026 agent stack gaps simultaneously: dual-layer (proxy + on-chain Soroban) x402/MPP spend guardrails **and** protocol-tagged Soroban event indexing (`x402` vs `mpp`). | Inspect `contracts/spend_policy/src/lib.rs` (`PaymentExecuted` topic tagging) + `orbitguard/policy.py` (`parse_x402_header`, `parse_mpp_challenge`). |
 | **Market Fit** | **25%** | Any team deploying autonomous AI agents with Stellar CLI / x402 / `@stellar/mpp` needs hard blast-radius caps, allowlists, emergency freeze, and SHA-256 audit trails before giving agents USDC/EURC/XLM budgets. | Test `POST /api/evaluate`, `POST /api/policy/freeze`, and on-chain `set_paused()` / `set_merchant()` / `update_limits()`. |
 | **Code Quality** | **20%** | Clean zero-bloat Python + Rust `no_std` Soroban (`soroban-sdk 30.1.0`), strict input validation, XSS-escaped dashboard, collision-resistant Soroban nonce normalization, **17 Python + 10 Rust automated tests**, zero leaked secrets. | Run `python3 -m unittest discover -s tests -v` and `cargo test --manifest-path contracts/spend_policy/Cargo.toml`. |
@@ -173,9 +227,11 @@ Requires Rust (`wasm32v1-none` target), `stellar-cli` v30+, and `pip install -r 
 ├── scripts/
 │   ├── build_contract.sh          # cargo test + stellar contract build (wasm32v1-none)
 │   ├── deploy_and_run_testnet.py  # End-to-end live Testnet deployment & proof generator
+│   ├── refresh_testnet_events.py  # Fresh x402/MPP payments + freeze/unfreeze on the deployed contract
 │   └── run_e2e_demo.sh            # Test + interactive dashboard launcher
 ├── tests/test_orbitguard.py       # 17 unit, concurrency, adversarial edge-case, HTTP 402 & live Testnet tests
 ├── testnet_proof.json             # Public-only verified Testnet Contract ID, 8 tx hashes & 4 indexed events
+├── testnet_live_refresh.json      # Public-only fresh activity (4 txs + frozen bypass probe) on the same contract
 ├── AGENTS.md                      # Quick verification guide for AI & human judges
 ├── .env.example                   # Template (real ephemeral keys live only in gitignored .env.testnet.local)
 └── pyproject.toml / requirements.txt

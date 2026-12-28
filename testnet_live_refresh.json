@@ -1,0 +1,158 @@
+{
+  "generated_at_utc": "2026-12-28T10:50:06.802654+00:00",
+  "network": "Stellar Testnet",
+  "contract_id": "CCJYH6JZRR3EXL2PSRPSPG2DCUVMRRFSTFK43YYQ6L252J2AVP552HA5",
+  "note": "Fresh activity on the same deployed contract as testnet_proof.json. Public data only.",
+  "transactions": {
+    "x402_payment": {
+      "approved": true,
+      "protocol": "x402",
+      "merchant": "GDG6FZ2XWGEEJ2ZJ4UZRZJWVI4LXDLEHJOAGF2J74B6USN7GTORPXMER",
+      "amount_stroops": 5000000,
+      "amount_xlm": 0.5,
+      "nonce": "rx1228104950",
+      "tx_hash": "f32b98ed5dccfeac63b623a750862790e89d3faeab4bdb81460d04557b7e0d8b",
+      "ledger": 6486266,
+      "daily_remaining_stroops": 45000000,
+      "daily_remaining_xlm": 4.5,
+      "stellar_expert_url": "https://stellar.expert/explorer/testnet/tx/f32b98ed5dccfeac63b623a750862790e89d3faeab4bdb81460d04557b7e0d8b",
+      "stellar_lab_url": "https://lab.stellar.org/transaction/dashboard?network=testnet&tx=f32b98ed5dccfeac63b623a750862790e89d3faeab4bdb81460d04557b7e0d8b"
+    },
+    "mpp_payment": {
+      "approved": true,
+      "protocol": "mpp",
+      "merchant": "GDG6FZ2XWGEEJ2ZJ4UZRZJWVI4LXDLEHJOAGF2J74B6USN7GTORPXMER",
+      "amount_stroops": 5000000,
+      "amount_xlm": 0.5,
+      "nonce": "rm1228104950",
+      "tx_hash": "ab32703e7296a3b339d54e3f7a3ae6bb59cb34fea23e13902996113d4f483b30",
+      "ledger": 6486267,
+      "daily_remaining_stroops": 40000000,
+      "daily_remaining_xlm": 4.0,
+      "stellar_expert_url": "https://stellar.expert/explorer/testnet/tx/ab32703e7296a3b339d54e3f7a3ae6bb59cb34fea23e13902996113d4f483b30",
+      "stellar_lab_url": "https://lab.stellar.org/transaction/dashboard?network=testnet&tx=ab32703e7296a3b339d54e3f7a3ae6bb59cb34fea23e13902996113d4f483b30"
+    },
+    "owner_freeze": {
+      "paused": true,
+      "tx_hash": "23c673f53ef51f363b66e6355e6f85a7c529b74e825530a0fe7461421d429452",
+      "ledger": 6486268,
+      "stellar_expert_url": "https://stellar.expert/explorer/testnet/tx/23c673f53ef51f363b66e6355e6f85a7c529b74e825530a0fe7461421d429452",
+      "stellar_lab_url": "https://lab.stellar.org/transaction/dashboard?network=testnet&tx=23c673f53ef51f363b66e6355e6f85a7c529b74e825530a0fe7461421d429452"
+    },
+    "owner_unfreeze": {
+      "paused": false,
+      "tx_hash": "cef3995f1129b54c1c537a4a87c557e8a03d271716152b20838a65bcd9622a35",
+      "ledger": 6486269,
+      "stellar_expert_url": "https://stellar.expert/explorer/testnet/tx/cef3995f1129b54c1c537a4a87c557e8a03d271716152b20838a65bcd9622a35",
+      "stellar_lab_url": "https://lab.stellar.org/transaction/dashboard?network=testnet&tx=cef3995f1129b54c1c537a4a87c557e8a03d271716152b20838a65bcd9622a35"
+    }
+  },
+  "onchain_bypass_while_frozen": {
+    "would_succeed": false,
+    "latest_ledger": 6486268,
+    "contract_error_code": 3,
+    "contract_error_name": "PolicyPaused",
+    "raw_error": "HostError: Error(Contract, #3)"
+  },
+  "onchain_status_after": {
+    "config": {
+      "agent": "GDY5TUEHEWCIWLTCXQMKMN3XL2CRIA72B5Z7GSIBRLTLALSCYASZOLYP",
+      "daily_limit": 50000000,
+      "max_per_tx": 20000000,
+      "owner": "GAWDTE4RS6E5JCSFQGPTUSA7DPYUNYJRN7S4KDBSA3BQVZTJN7S7EO5X",
+      "paused": false,
+      "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+      "window_seconds": 86400
+    },
+    "daily_remaining": 40000000,
+    "state": {
+      "spent_in_window": 10000000,
+      "total_spent": 35000000,
+      "total_tx_count": 4,
+      "window_start": 1798454991
+    },
+    "vault_balance": 165000000
+  },
+  "indexed_contract_events": [
+    {
+      "id": "0027858300343308288-0000000001",
+      "ledger": 6486266,
+      "ledger_closed_at": "2026-12-28T10:49:51Z",
+      "tx_hash": "f32b98ed5dccfeac63b623a750862790e89d3faeab4bdb81460d04557b7e0d8b",
+      "contract_id": "CCJYH6JZRR3EXL2PSRPSPG2DCUVMRRFSTFK43YYQ6L252J2AVP552HA5",
+      "event_name": "payment_executed",
+      "topics": [
+        "payment_executed",
+        "x402",
+        "GDG6FZ2XWGEEJ2ZJ4UZRZJWVI4LXDLEHJOAGF2J74B6USN7GTORPXMER"
+      ],
+      "value": {
+        "agent": "GDY5TUEHEWCIWLTCXQMKMN3XL2CRIA72B5Z7GSIBRLTLALSCYASZOLYP",
+        "amount": 5000000,
+        "daily_remaining": 45000000,
+        "nonce": "rx1228104950",
+        "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+        "total_tx_count": 3
+      },
+      "stellar_expert_url": "https://stellar.expert/explorer/testnet/tx/f32b98ed5dccfeac63b623a750862790e89d3faeab4bdb81460d04557b7e0d8b",
+      "stellar_lab_url": "https://lab.stellar.org/transaction/dashboard?network=testnet&tx=f32b98ed5dccfeac63b623a750862790e89d3faeab4bdb81460d04557b7e0d8b"
+    },
+    {
+      "id": "0027858304638255104-0000000001",
+      "ledger": 6486267,
+      "ledger_closed_at": "2026-12-28T10:49:56Z",
+      "tx_hash": "ab32703e7296a3b339d54e3f7a3ae6bb59cb34fea23e13902996113d4f483b30",
+      "contract_id": "CCJYH6JZRR3EXL2PSRPSPG2DCUVMRRFSTFK43YYQ6L252J2AVP552HA5",
+      "event_name": "payment_executed",
+      "topics": [
+        "payment_executed",
+        "mpp",
+        "GDG6FZ2XWGEEJ2ZJ4UZRZJWVI4LXDLEHJOAGF2J74B6USN7GTORPXMER"
+      ],
+      "value": {
+        "agent": "GDY5TUEHEWCIWLTCXQMKMN3XL2CRIA72B5Z7GSIBRLTLALSCYASZOLYP",
+        "amount": 5000000,
+        "daily_remaining": 40000000,
+        "nonce": "rm1228104950",
+        "token": "CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC",
+        "total_tx_count": 4
+      },
+      "stellar_expert_url": "https://stellar.expert/explorer/testnet/tx/ab32703e7296a3b339d54e3f7a3ae6bb59cb34fea23e13902996113d4f483b30",
+      "stellar_lab_url": "https://lab.stellar.org/transaction/dashboard?network=testnet&tx=ab32703e7296a3b339d54e3f7a3ae6bb59cb34fea23e13902996113d4f483b30"
+    },
+    {
+      "id": "0027858308933300224-0000000000",
+      "ledger": 6486268,
+      "ledger_closed_at": "2026-12-28T10:50:01Z",
+      "tx_hash": "23c673f53ef51f363b66e6355e6f85a7c529b74e825530a0fe7461421d429452",
+      "contract_id": "CCJYH6JZRR3EXL2PSRPSPG2DCUVMRRFSTFK43YYQ6L252J2AVP552HA5",
+      "event_name": "freeze_updated",
+      "topics": [
+        "freeze_updated",
+        "GAWDTE4RS6E5JCSFQGPTUSA7DPYUNYJRN7S4KDBSA3BQVZTJN7S7EO5X"
+      ],
+      "value": {
+        "paused": true
+      },
+      "stellar_expert_url": "https://stellar.expert/explorer/testnet/tx/23c673f53ef51f363b66e6355e6f85a7c529b74e825530a0fe7461421d429452",
+      "stellar_lab_url": "https://lab.stellar.org/transaction/dashboard?network=testnet&tx=23c673f53ef51f363b66e6355e6f85a7c529b74e825530a0fe7461421d429452"
+    },
+    {
+      "id": "0027858313228177408-0000000000",
+      "ledger": 6486269,
+      "ledger_closed_at": "2026-12-28T10:50:06Z",
+      "tx_hash": "cef3995f1129b54c1c537a4a87c557e8a03d271716152b20838a65bcd9622a35",
+      "contract_id": "CCJYH6JZRR3EXL2PSRPSPG2DCUVMRRFSTFK43YYQ6L252J2AVP552HA5",
+      "event_name": "freeze_updated",
+      "topics": [
+        "freeze_updated",
+        "GAWDTE4RS6E5JCSFQGPTUSA7DPYUNYJRN7S4KDBSA3BQVZTJN7S7EO5X"
+      ],
+      "value": {
+        "paused": false
+      },
+      "stellar_expert_url": "https://stellar.expert/explorer/testnet/tx/cef3995f1129b54c1c537a4a87c557e8a03d271716152b20838a65bcd9622a35",
+      "stellar_lab_url": "https://lab.stellar.org/transaction/dashboard?network=testnet&tx=cef3995f1129b54c1c537a4a87c557e8a03d271716152b20838a65bcd9622a35"
+    }
+  ]
+}
