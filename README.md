@@ -10,7 +10,7 @@
 
 ## Watch: 2-Minute Demo
 
-**Video:** _YouTube link goes here_ — the live dashboard, an x402 + MPP payment, attacks blocked, an emergency freeze, and the real Testnet transactions on Stellar Expert.
+**Video:** [https://youtu.be/v9Xdgkvum0Q](https://youtu.be/v9Xdgkvum0Q) (1:39) — the live dashboard, an x402 + MPP payment, attacks blocked, an emergency freeze, and the real Testnet transactions on Stellar Expert.
 
 ---
 
