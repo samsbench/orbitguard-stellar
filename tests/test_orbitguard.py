@@ -633,10 +633,14 @@ class TestLiveStellarTestnetVerification(unittest.TestCase):
         # Verify live Soroban RPC getEvents indexes our contract events
         deploy_ledger = proof["transactions"]["deploy_contract"]["ledger"]
         ev_res = get_contract_events(contract_id, start_ledger=max(1, deploy_ledger - 5), limit=25, timeout=15)
-        self.assertGreaterEqual(ev_res["event_count"], 4)
-        event_names = {e["event_name"] for e in ev_res["events"]}
-        self.assertIn("payment_executed", event_names)
-        self.assertIn("freeze_updated", event_names)
+        aged_out = deploy_ledger < int(ev_res.get("oldest_retained_ledger") or 0)
+        if not (aged_out and ev_res["event_count"] < 4):
+            # Original events are still inside the RPC retention window (or fresh events were emitted).
+            self.assertGreaterEqual(ev_res["event_count"], 4)
+            event_names = {e["event_name"] for e in ev_res["events"]}
+            self.assertIn("payment_executed", event_names)
+            self.assertIn("freeze_updated", event_names)
+        # else: events aged out of the ~7-day getEvents window; the emitting txs were verified on Horizon above.
 
         # Verify built-in paid HTTP 402 endpoints unlock with our REAL verified Testnet tx hashes
         srv = create_server(host="127.0.0.1", port=0)

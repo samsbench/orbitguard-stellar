@@ -67,8 +67,16 @@ for label, info in txs.items():
 
 deploy_ledger = txs["deploy_contract"]["ledger"]
 ev = get_contract_events(cid, start_ledger=max(1, deploy_ledger - 5), limit=25, timeout=15)
-assert ev["event_count"] >= 4, f"Expected >= 4 contract events, got {ev['event_count']}"
-print(f"  Live Soroban getEvents indexed: {ev['event_count']} events (ledgers {deploy_ledger}..{ev['latest_ledger']})")
+aged_out = deploy_ledger < int(ev.get("oldest_retained_ledger") or 0)
+if ev["event_count"] >= 4:
+    print(f"  Live Soroban getEvents indexed: {ev['event_count']} events (ledgers {ev['start_ledger']}..{ev['latest_ledger']})")
+elif aged_out:
+    print(f"  NOTE: the original contract events (ledger {deploy_ledger}+) are older than the public Soroban RPC")
+    print(f"        getEvents retention window (~7 days; oldest retained ledger {ev['oldest_retained_ledger']}).")
+    print(f"        All 4 event-emitting txs were verified on Horizon above. Events in retained window: {ev['event_count']}")
+    print(f"        Live contract state: see get_status / Stellar Expert link above.")
+else:
+    raise AssertionError(f"Expected >= 4 contract events, got {ev['event_count']}")
 for e in ev["events"]:
     print(f"    - ledger {e['ledger']} | {e['event_name']:18s} | topics={e['topics'][:2]} | tx={e['tx_hash'][:12]}...")
 PY

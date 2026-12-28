@@ -231,8 +231,12 @@ def get_contract_events(
     health = get_soroban_health(rpc_url=rpc_url, timeout=timeout)
     latest = int(health.get("latestLedger", 0))
     oldest = int(health.get("oldestLedger", max(1, latest - 10000)))
-    if start_ledger is None or start_ledger < oldest:
+    if start_ledger is None:
         effective_start = max(oldest, latest - 5000)
+    elif start_ledger < oldest:
+        # Requested range starts before the public RPC's ~7-day getEvents retention window:
+        # scan the whole retained window instead of only the last ~7 hours.
+        effective_start = oldest
     else:
         effective_start = start_ledger
 
@@ -271,6 +275,7 @@ def get_contract_events(
     return {
         "contract_id": contract_id,
         "start_ledger": effective_start,
+        "oldest_retained_ledger": oldest,
         "latest_ledger": res.get("latestLedger", latest),
         "event_count": len(decoded_events),
         "events": decoded_events,
